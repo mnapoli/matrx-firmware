@@ -48,7 +48,6 @@ static void read_inputs(void) {
     pet_in.week_reset    = computer.claude_week_reset;
     pet_in.volume        = connected ? computer.volume : PET_NO_VALUE;
     pet_in.volume_muted  = computer.muted;
-    pet_in.fn            = layer_state_is(1);
     pet_in.caps          = host_keyboard_led_state().caps_lock;
 }
 
@@ -121,7 +120,7 @@ void screen_volume_key(int8_t step) {
 }
 
 void screen_change_view(int8_t step) {
-    pet_menu(step);
+    pet_choose(step);
 }
 
 void screen_task(void) {

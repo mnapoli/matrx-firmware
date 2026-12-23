@@ -39,7 +39,7 @@ python3 tools/sim.py image.png claude-adult-idle claude-adult-typing claude-adul
 python3 tools/sim.py film.gif claude-open-adult-idle:60:100
 ```
 
-Une scène est une suite de mots, puis le nombre d'images et les millisecondes entre deux. Les mots sont dans `tools/sim.c` : `claude`, `young`, `adult`, `typing`, `idle`, `night`, `sleep`, `open`, `mute`, `deaf`, `play`, `stroke`, `eat`, `hungry`, `volume`, `menu`…
+Une scène est une suite de mots, puis le nombre d'images et les millisecondes entre deux. Les mots sont dans `tools/sim.c` : `claude`, `young`, `adult`, `typing`, `idle`, `night`, `sleep`, `open`, `mute`, `deaf`, `play`, `stroke`, `eat`, `hungry`, `volume`, `menu`, `menu1`…
 
 - `matrx3/pet/pet.c` : le comportement et le dessin de l'écran (240 × 135, 10 images par seconde), et les lumières (`pet_led`).
 - `tools/sprites.py` : le chien et les objets, en pixels, 16 couleurs. Le lancer réécrit `matrx3/pet/sprites.h`. Ne modifie pas `sprites.h` ni `fonts.h` à la main.

@@ -11,9 +11,6 @@
 #define KEY_AT FR_LABK // @ #
 #define KEY_LT FR_AT   // < >
 
-/* Feeds, plays with or strokes the dog of the screen: VIEW_PREV and VIEW_NEXT choose, see ../../pet/pet.h */
-#define PET_DO QK_KB_2
-
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     [0] = LAYOUT(
         KC_ESC,  KC_BRID, KC_BRIU, KC_MCTL, KC_WSCH, KC_NO,                       KC_NO,   KC_MPRV, KC_MPLY, KC_MNXT, KC_MUTE, KC_VOLD, KC_VOLU,
@@ -30,7 +27,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
         _______, _______, _______, _______, _______, _______,                     _______, _______, _______, _______, _______, _______, _______,
                  _______, _______, _______, _______, _______,                     _______, _______, _______, _______, _______, _______,
         KC_CAPS, _______, _______, _______, _______, _______, _______, _______,   _______, _______, _______, _______, _______, KC_PGUP, _______,
-        _______, _______, _______,          PET_DO,           KC_DEL,                               _______, _______, KC_HOME, KC_PGDN, KC_END,
+        _______, _______, _______,          _______,          KC_DEL,                               _______, _______, KC_HOME, KC_PGDN, KC_END,
         _______
     ),
 };
@@ -43,12 +40,14 @@ const uint16_t PROGMEM encoder_map[][NUM_ENCODERS][NUM_DIRECTIONS] = {
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     if (record->event.pressed && !IS_ENCODEREVENT(record->event)) {
         pet_key(timer_read32());
-        if (keycode == PET_DO) {
-            pet_do(timer_read32());
-            return false;
-        }
     }
     return true;
+}
+
+/* The menu of the dog: hold Fn, choose with the knob (VIEW_PREV and VIEW_NEXT), release Fn to do it. */
+layer_state_t layer_state_set_user(layer_state_t state) {
+    pet_menu(layer_state_cmp(state, 1), timer_read32());
+    return state;
 }
 
 /* The Discord state and the special days take the LEDs over; the pulse goes on underneath. */

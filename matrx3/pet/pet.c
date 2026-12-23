@@ -36,8 +36,8 @@ uint16_t    pet_pixels[PET_W * PET_H];
 
 typedef enum { SHOW_NONE, SHOW_BIRTHDAY, SHOW_NEW_YEAR, SHOW_RESET, SHOW_GROWN } show_t;
 
-static uint32_t last_key, last_minute, action_start, splash_start, volume_start, fn_start, show_start;
-static bool     acting, splashing, volume_on, fn_down, typed, typed_this_minute, refused;
+static uint32_t last_key, last_minute, action_start, splash_start, volume_start, menu_start, show_start;
+static bool     acting, splashing, volume_on, menu_open, menu_moved, typed, typed_this_minute, refused;
 static uint8_t  action, menu;
 static voice_t  last_voice;
 static int8_t   volume_steps;
@@ -232,14 +232,7 @@ void pet_key(uint32_t now) {
     }
 }
 
-void pet_menu(int8_t step) {
-    menu = (menu + PET_ACTIONS + step) % PET_ACTIONS;
-}
-
-void pet_do(uint32_t now) {
-    if (acting && now - action_start < 1000) {
-        return; // a key held down or pressed twice
-    }
+static void act(uint32_t now) {
     acting       = true;
     action       = menu;
     action_start = now;
@@ -254,6 +247,27 @@ void pet_do(uint32_t now) {
         add(&pet_save.joy, 5);
     } else {
         add(&pet_save.joy, action == PET_PLAY ? 30 : 15);
+    }
+}
+
+void pet_menu(bool open, uint32_t now) {
+    if (open == menu_open) {
+        return;
+    }
+    menu_open = open;
+    if (open) {
+        menu       = PET_CANCEL; // the Fn shortcuts do nothing to the dog
+        menu_moved = false;
+        menu_start = now;
+    } else if (menu != PET_CANCEL) {
+        act(now);
+    }
+}
+
+void pet_choose(int8_t step) {
+    if (menu_open) {
+        menu       = (menu + PET_ACTIONS + step) % PET_ACTIONS;
+        menu_moved = true;
     }
 }
 
@@ -292,10 +306,6 @@ static void live(uint32_t now) {
     }
     if (volume_on && now - volume_start > VOLUME_MS) {
         volume_on = false;
-    }
-    if (pet_in.fn != fn_down) {
-        fn_down  = pet_in.fn;
-        fn_start = now;
     }
     if (pet_in.voice != last_voice) {
         // Nothing to say when Discord starts or stops, or when a call begins or ends with the program itself
@@ -489,11 +499,11 @@ static void draw_dog(uint32_t now) {
 
 // --- The information, on the right
 
-static void draw_bar(int16_t y, uint8_t percent, uint32_t rgb) {
-    int16_t w = PANEL_R - PANEL_X, lit = (percent > 100 ? 100 : percent) * w / 100;
+static void draw_bar(int16_t x, int16_t y, uint8_t percent, uint32_t rgb) {
+    int16_t w = PANEL_R - x, lit = (percent > 100 ? 100 : percent) * w / 100;
     if (percent && lit < 6) lit = 6;
-    pill(PANEL_X, y, w, 7, C_DIM);
-    if (lit) pill(PANEL_X, y, lit, 7, rgb);
+    pill(x, y, w, 7, C_DIM);
+    if (lit) pill(x, y, lit, 7, rgb);
 }
 
 static void draw_limit(int16_t y, const char *name, uint8_t percent, uint16_t minutes) {
@@ -502,7 +512,7 @@ static void draw_limit(int16_t y, const char *name, uint8_t percent, uint16_t mi
     text(&SMALL, PANEL_X, y, name, C_MUTED, C_BACK);
     snprintf(buffer, sizeof(buffer), "%u %%", percent);
     text_right(&SMALL, PANEL_R, y, buffer, C_CREAM, C_BACK);
-    draw_bar(y + 16, percent, percent >= 90 ? C_RED : C_YELLOW);
+    draw_bar(PANEL_X, y + 16, percent, percent >= 90 ? C_RED : C_YELLOW);
     if (minutes == 0) {
         return;
     }
@@ -517,11 +527,11 @@ static void draw_limit(int16_t y, const char *name, uint8_t percent, uint16_t mi
 }
 
 static void draw_menu(void) {
-    static const char *const names[] = {"Croquette", "Jouer", "Câlin"};
+    static const char *const names[] = {"Annuler", "Croquette", "Jouer", "Câlin"};
     char                     treats[8];
 
     for (uint8_t i = 0; i < PET_ACTIONS; i++) {
-        int16_t  y    = 5 + i * 23;
+        int16_t  y    = 4 + i * 22;
         uint32_t back = i == menu ? C_YELLOW : C_DIM, ink = i == menu ? C_BACK : C_CREAM;
         pill(PANEL_X - 3, y, PANEL_R - PANEL_X + 6, 20, back);
         text(&SMALL, PANEL_X + 4, y + 3, names[i], ink, back);
@@ -530,10 +540,10 @@ static void draw_menu(void) {
             text_right(&SMALL, PANEL_R - 3, y + 3, treats, ink, back);
         }
     }
-    text(&SMALL, PANEL_X, 77, "Ventre", C_MUTED, C_BACK);
-    draw_bar(93, pet_save.food, pet_save.food < 20 ? C_RED : C_GREEN);
-    text(&SMALL, PANEL_X, 104, "Moral", C_MUTED, C_BACK);
-    draw_bar(120, pet_save.joy, pet_save.joy < 20 ? C_RED : C_GREEN);
+    text(&SMALL, PANEL_X, 96, "Ventre", C_MUTED, C_BACK);
+    draw_bar(PANEL_X + 48, 101, pet_save.food, pet_save.food < 20 ? C_RED : C_GREEN);
+    text(&SMALL, PANEL_X, 114, "Moral", C_MUTED, C_BACK);
+    draw_bar(PANEL_X + 48, 119, pet_save.joy, pet_save.joy < 20 ? C_RED : C_GREEN);
 }
 
 static const char *voice_name(void) {
@@ -548,7 +558,7 @@ static void draw_panel(uint32_t now) {
     char buffer[24];
 
     rect(SCENE_W, 0, PET_W - SCENE_W, PET_H, C_BACK);
-    if (fn_down && now - fn_start > MENU_DELAY_MS) {
+    if (menu_open && (menu_moved || now - menu_start > MENU_DELAY_MS)) {
         draw_menu();
         return;
     }
@@ -564,9 +574,9 @@ static void draw_panel(uint32_t now) {
         draw_limit(68, "Semaine", pet_in.week == PET_NO_VALUE ? 0 : pet_in.week, pet_in.week_reset);
     } else {
         text(&SMALL, PANEL_X, 30, "Ventre", C_MUTED, C_BACK);
-        draw_bar(46, pet_save.food, pet_save.food < 20 ? C_RED : C_YELLOW);
+        draw_bar(PANEL_X, 46, pet_save.food, pet_save.food < 20 ? C_RED : C_YELLOW);
         text(&SMALL, PANEL_X, 60, "Moral", C_MUTED, C_BACK);
-        draw_bar(76, pet_save.joy, pet_save.joy < 20 ? C_RED : C_YELLOW);
+        draw_bar(PANEL_X, 76, pet_save.joy, pet_save.joy < 20 ? C_RED : C_YELLOW);
         snprintf(buffer, sizeof(buffer), "Croquettes  %u", pet_save.treats);
         text(&SMALL, PANEL_X, 90, buffer, C_CREAM, C_BACK);
     }

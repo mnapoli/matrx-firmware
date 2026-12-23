@@ -6,6 +6,13 @@
 
 static uint32_t now = 1000;
 
+// What the hand does: Fn, a few steps of the knob, and Fn released or not
+static void choose(int steps, bool release) {
+    pet_menu(true, now);
+    while (steps--) pet_choose(1);
+    if (release) pet_menu(false, now);
+}
+
 #define is(name) (strstr(scene, name) != NULL)
 
 int main(int argc, char **argv) {
@@ -33,11 +40,12 @@ int main(int argc, char **argv) {
     else if (!is("splash")) now += 2500;
     if (!is("sleep")) pet_key(now);
     if (is("typing")) key_every = 1;
-    if (is("menu")) { pet_in.fn = true; pet_draw(now); now += 400; }
+    if (is("menu")) { choose(is("menu1") ? 1 : is("menu2") ? 2 : is("menu3") ? 3 : 0, false); pet_draw(now); now += 400; }
+    if (is("cancel")) choose(PET_ACTIONS, true);
     if (is("volume")) { pet_in.volume = is("full") ? 100 : is("low") ? 6 : 45; pet_in.volume_muted = is("quiet"); if (is("alone")) for (int i = 0; i < 6; i++) pet_volume(is("down") ? -1 : 1, now); pet_show_volume(now); }
-    if (is("play")) { pet_menu(1); pet_do(now); }
-    if (is("stroke")) { pet_menu(-1); pet_do(now); }
-    if (is("eat") || is("notreat")) pet_do(now);
+    if (is("play")) choose(PET_PLAY, true);
+    if (is("stroke")) choose(PET_STROKE, true);
+    if (is("eat") || is("notreat")) choose(PET_FEED, true);
     if (is("reset")) { pet_in.session = 80; pet_draw(now); pet_in.session = 0; }
     if (is("idle")) { pet_draw(now); now += 3000; }
     if (is("late")) { pet_draw(now); now += 8000; }

@@ -12,7 +12,7 @@
 
 typedef enum { VOICE_UNKNOWN, VOICE_OFF, VOICE_OPEN, VOICE_MUTED, VOICE_DEAF } voice_t;
 
-typedef enum { PET_FEED, PET_PLAY, PET_STROKE, PET_ACTIONS } pet_action_t;
+typedef enum { PET_CANCEL, PET_FEED, PET_PLAY, PET_STROKE, PET_ACTIONS } pet_action_t;
 
 #define PET_NO_VALUE 255
 
@@ -27,7 +27,7 @@ typedef struct {
     uint16_t session_reset, week_reset;   // minutes left, 0 when unknown
     uint8_t  volume;                      // percent, PET_NO_VALUE when unknown
     bool     volume_muted;
-    bool     fn, caps;
+    bool     caps;
 } pet_input_t;
 
 /* Kept when the keyboard is unplugged */
@@ -49,8 +49,8 @@ extern uint16_t pet_pixels[PET_W * PET_H];
 
 void pet_init(void);              // checks pet_save, starts a new dog if there is none
 void pet_key(uint32_t now);       // a key was pressed
-void pet_menu(int8_t step);       // choose an action
-void pet_do(uint32_t now);        // do it
+void pet_menu(bool open, uint32_t now); // Fn: held, opens the menu; released, does the chosen action
+void pet_choose(int8_t step);     // moves in the menu
 void pet_volume(int8_t step, uint32_t now); // volume key: +1, -1, 0 for mute
 void pet_show_volume(uint32_t now);
 void pet_draw(uint32_t now);      // draws a frame in pet_pixels

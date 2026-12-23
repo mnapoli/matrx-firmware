@@ -179,11 +179,6 @@
    "name": "Chien +",
    "title": "Chien : action suivante",
    "shortName": "PET_NEXT"
-  },
-  {
-   "name": "Chien OK",
-   "title": "Chien : faire l'action choisie",
-   "shortName": "PET_DO"
   }
  ]
 }

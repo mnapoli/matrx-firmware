@@ -52,7 +52,7 @@ Dans `matrx3/keymaps/azerty/keymap.c`. Sur le Mac : disposition « Français » 
 
 - rangée F : les fonctions Mac gravées sur les touches ; Fn + F1 à F12 = les vraies touches F ;
 - Fn + @ = ` (avec Shift : £), Fn + Shift gauche = verrouillage des majuscules, Fn + flèches = début, fin, page haut, page bas. F5 et F6 seules ne font rien ;
-- Fn + bouton rotatif puis Fn + espace : s'occuper du chien ;
+- Fn gardée + bouton rotatif : choisir quoi faire avec le chien (croquette, jouer, câlin ou annuler). Relâcher Fn le fait ;
 - pas d'Auto Shift ni de touches à double fonction, pas de Fn + Échap pour flasher (passer par RESET ou Échap au branchement).
 
 ## Le chien

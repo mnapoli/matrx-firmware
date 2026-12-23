@@ -1,0 +1,23 @@
+name: Build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/qmk/qmk_cli
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get QMK
+        run: |
+          git clone --filter=blob:none https://github.com/vial-kb/vial-qmk "$HOME/vial-qmk"
+          cd "$HOME/vial-qmk"
+          git checkout dd43959ae5c08d8a28d38a1acf7b04e86b14a344
+          git submodule update --init --depth 1 lib/chibios lib/chibios-contrib lib/pico-sdk lib/printf
+      - run: VIAL_QMK="$HOME/vial-qmk" ./build.sh vial
+      - run: VIAL_QMK="$HOME/vial-qmk" ./build.sh azerty
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: "*.uf2"
+          if-no-files-found: error
